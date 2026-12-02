@@ -30,6 +30,14 @@
 
 SHELL := /bin/bash
 
+# Keep proxy settings consistent across recursive make calls and Docker builds.
+PROXY_URL ?= http://cache.univ-pau.fr:3128
+
+export HTTP_PROXY := $(PROXY_URL)
+export HTTPS_PROXY := $(PROXY_URL)
+export http_proxy := $(PROXY_URL)
+export https_proxy := $(PROXY_URL)
+
 DC := docker compose
 
 DC_INSTALL := docker compose -f docker-compose.install.yml
@@ -466,19 +474,24 @@ composer-install: ## 📦 Install Composer dependencies from lock file
 # DOCKER
 # ==============================================================================
 
-.PHONY: build
+.PHONY: build rebuild
 
 build: ## 🔨 Build Docker images
 	@printf "  $(BLUE)🔨 Building Docker images...$(RESET)\n"
-	@$(DC) build
+	@$(DC) build \
+		--build-arg HTTP_PROXY \
+		--build-arg HTTPS_PROXY \
+		--build-arg http_proxy \
+		--build-arg https_proxy
 	$(call success,Docker build complete)
 
-
-.PHONY: rebuild
-
 rebuild: ## 🔨 Rebuild Docker images without cache
-	@printf "  $(BLUE)🔨 Rebuilding Docker images without cache...$(RESET)\n"
-	@$(DC) build --no-cache
+	@printf "  $(BLUE)🔨 Rebuilding Docker images...$(RESET)\n"
+	@$(DC) build --no-cache \
+		--build-arg HTTP_PROXY \
+		--build-arg HTTPS_PROXY \
+		--build-arg http_proxy \
+		--build-arg https_proxy
 	$(call success,Docker rebuild complete)
 
 
